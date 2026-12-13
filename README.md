@@ -1,10 +1,10 @@
 # Kleine Emme rainfall–runoff model
 
-We developed, calibrated and validated a conceptual rainfall–runoff model for the Kleine Emme catchment in Switzerland. It simulates daily discharge at Werthenstein-Chappelboden (FOEN 2487) by accounting for snow accumulation and melt, canopy interception, evapotranspiration, soil water storage, runoff generation and routing.
+[Python code](catchment_model.py) and [input data](source_data/) for Group 1’s **Applied Hydrology and Modelling project** on the Kleine Emme catchment in Switzerland.
 
-We compared simulated discharge with observations, checked the water balance and assessed parameter sensitivity. In a final experiment, we compared one catchment-wide snow store with five elevation bands, keeping the [parameters calibrated on the lumped model](prepare_model_inputs.py) fixed.
+**Authors:** Dominik Häfliger, Elia Michlig, Andreas Redzic and Christian Wenger
 
-**Group 1** · Dominik Häfliger, Elia Michlig, Andreas Redzic and Christian Wenger
+We developed, calibrated and validated a conceptual rainfall–runoff model to simulate daily discharge at Werthenstein-Chappelboden (FOEN 2487). The model represents snow accumulation and melt, canopy interception, evapotranspiration, soil water storage, runoff generation and routing.
 
 ## Data Availability
 
@@ -29,23 +29,20 @@ The [terrain inventory](source_data/terrain/terrain_sources.json) lists the nine
 
 ## Usage
 
-Download or clone the repository. Open a terminal in the folder containing [`run_final_model.py`](run_final_model.py). In VS Code, select a Python 3.12 interpreter.
+Download or clone this repository. In VS Code, open the folder containing `README.md` and select a Python 3.12 interpreter.
 
-Install the packages once in your Python environment.
+**Run the model** from the VS Code terminal. The [main script](run_final_model.py) prepares the inputs and runs the complete analysis.
 
 ```sh
+# Install the packages on the first run only
 python -m pip install numpy==2.3.5 pandas==2.2.3 scipy==1.17.0 matplotlib==3.10.8 shapely==2.1.2
-```
 
-Run the full analysis.
-
-```sh
 python run_final_model.py
 ```
 
-The [model](catchment_model.py) runs continuously from 1981 to 2020. After a two-year warm-up, we calibrate runoff over 1983–2009 and [evaluate both configurations](model_evaluation.py) over 2010–2020.
+After a two-year warm-up, we [calibrated runoff](prepare_model_inputs.py) over 1983–2009 and [validated the model](model_evaluation.py) against observed discharge over 2010–2020. We also checked the water balance and assessed parameter sensitivity. In a final experiment, we compared one catchment-wide snow store with five elevation bands, keeping the calibrated parameters fixed.
 
-Open `results/validation_diagnostics.pdf` for the plots. The same folder contains `discharge_scores.csv`, `water_balance.csv` and `parameter_sensitivity.csv`.
+**View the results** in `results/`. The terminal displays the validation scores. The main outputs are `validation_diagnostics.pdf`, `discharge_scores.csv`, `water_balance.csv` and `parameter_sensitivity.csv`.
 
 ## Citation
 
@@ -53,8 +50,8 @@ Häfliger, D., Michlig, E., Redzic, A. and Wenger, C. (2026) *Kleine Emme rainfa
 
 ## License and Disclaimer
 
-The Python code © 2026 Dominik Häfliger, Elia Michlig, Andreas Redzic and Christian Wenger is licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). The input data retain their original terms of use.
+We developed this model for a university course and share the code so others can reproduce the analysis. The code is provided without warranty. The input data retain their original terms of use.
 
-We developed this model for a university course and provide it without warranty.
+**AI use disclosure:** We used ChatGPT to help write, debug and document the Python code and check the simulation results.
 
-**AI use disclosure** · We used ChatGPT to help write, debug and document the Python code and check the simulation results.
+<a href="https://github.com/chrigell/hydrological_modelling">Code</a> © 2026 by Dominik Häfliger, Elia Michlig, Andreas Redzic and Christian Wenger is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;">
