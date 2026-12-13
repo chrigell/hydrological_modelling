@@ -1,6 +1,8 @@
 # Kleine Emme rainfall–runoff model
 
-How does modelling snow in five elevation bands affect daily discharge at Werthenstein-Chappelboden (FOEN 2487)? We compare a single snow store for the whole catchment with one store per elevation band. Both simulations use the same [parameters calibrated on the lumped model](prepare_model_inputs.py).
+We developed, calibrated and validated a conceptual rainfall–runoff model for the Kleine Emme catchment in Switzerland. It simulates daily discharge at Werthenstein-Chappelboden (FOEN 2487) by accounting for snow accumulation and melt, canopy interception, evapotranspiration, soil water storage, runoff generation and routing.
+
+We compared simulated discharge with observations, checked the water balance and assessed parameter sensitivity. In a final experiment, we compared one catchment-wide snow store with five elevation bands, keeping the [parameters calibrated on the lumped model](prepare_model_inputs.py) fixed.
 
 **Group 1** · Dominik Häfliger, Elia Michlig, Andreas Redzic and Christian Wenger
 
