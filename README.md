@@ -27,7 +27,7 @@ python -m pip install numpy==2.3.5 pandas==2.2.3 scipy==1.17.0 matplotlib==3.10.
 python run_final_model.py
 ```
 
-After a two-year warm-up, we [calibrated runoff](prepare_model_inputs.py) over 1983–2009 and [validated the model](model_evaluation.py) against observed discharge over 2010–2020. We also checked the water balance and assessed parameter sensitivity. In a final experiment, we compared one catchment-wide snow store with five elevation bands, keeping the calibrated parameters fixed.
+After a two-year warm-up, we [calibrated runoff](prepare_model_inputs.py) over 1983–2009 using the 9,406 available daily discharge observations from 1 April 1984 onwards. We [validated the model](model_evaluation.py) against observed discharge over 2010–2020. We also checked the water balance and assessed parameter sensitivity. In a final experiment, we compared one catchment-wide snow store with five elevation bands, keeping the calibrated parameters fixed.
 
 **View the results** in `results/`. The terminal displays the validation scores. The main outputs are `validation_diagnostics.pdf`, `discharge_scores.csv`, `water_balance.csv` and `parameter_sensitivity.csv`.
 
