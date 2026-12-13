@@ -1,6 +1,6 @@
 """Run the entire Kleine Emme analysis from the source data in this folder.
 
-Start here in VS Code or run "python run_final_model.py". The eight steps in
+Start here in VS Code or run "python run_model.py". The eight steps in
 run_model follow the water from meteorological forcing to outlet discharge,
 then evaluate the effect of modelling snow in five elevation bands.
 """
@@ -34,7 +34,7 @@ from model_evaluation import (
     plot_validation,
     sensitivity_by_period,
 )
-from prepare_model_inputs import fit_runoff, fit_snow, prepare_forcing
+from prepare_and_calibrate import fit_runoff, fit_snow, prepare_forcing
 
 
 ROOT = Path(__file__).resolve().parent
