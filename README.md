@@ -1,6 +1,6 @@
 # Kleine Emme rainfall–runoff model
 
-[Python code](catchment_model.py) and [input data](source_data/) for Group 1’s **Applied Hydrology and Modelling project** on the Kleine Emme catchment in Switzerland.
+[Python code](run_model.py) and [input data](source_data/) for Group 1’s **Applied Hydrology and Modelling project** on the Kleine Emme catchment in Switzerland.
 
 **Authors:** Dominik Häfliger, Elia Michlig, Andreas Redzic and Christian Wenger
 
