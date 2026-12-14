@@ -53,7 +53,8 @@ def run_model(source, output, *, plots=True):
     print("[2/8] Deriving five elevation bands from the 10 m terrain grid.", flush=True)
     # Split the rounded 500–2,400 m range into five 380 m intervals. Bands
     # span equal heights but cover different areas. Cell counts set the weights.
-    derive_elevation_bands(source / "terrain", output)
+    terrain = source / "terrain"
+    band_map = derive_elevation_bands(terrain, output, return_map=plots)
     bands = load_bands(output / "elevation_bands.csv")
 
     print("[3/8] Fitting the lumped snow model to CAMELS-CH snow water equivalent.", flush=True)
@@ -118,7 +119,8 @@ def run_model(source, output, *, plots=True):
     scores = pd.DataFrame(scores)
     scores.to_csv(output / "discharge_scores.csv", index=False)
     pd.DataFrame(balances).to_csv(output / "water_balance.csv", index=False)
-    pd.concat(rankings, ignore_index=True).to_csv(output / "parameter_sensitivity.csv", index=False)
+    runoff_tests = pd.concat(rankings, ignore_index=True)
+    runoff_tests.to_csv(output / "parameter_sensitivity.csv", index=False)
     pd.DataFrame(sensitivity_examples).to_csv(output / "sensitivity_examples.csv", index=False)
     for filename, table in (
         ("melt_out_dates.csv", melt),
@@ -129,10 +131,19 @@ def run_model(source, output, *, plots=True):
         table.to_csv(output / filename, index=False, date_format="%Y-%m-%d")
     if plots:
         # Keep the numerical workflow usable without importing Matplotlib.
-        from model_plots import plot_discharge, plot_snow_sensitivity, plot_validation
+        from model_plots import (
+            plot_discharge,
+            plot_elevation_bands,
+            plot_runoff_sensitivity,
+            plot_snow_sensitivity,
+            plot_validation,
+        )
 
+        plot_elevation_bands(band_map, bands, terrain / "map_context_lv95.geojson",
+                             output / "elevation_bands_map.pdf")
         plot_validation(daily, melt, examples, output / "validation_diagnostics.pdf")
         plot_discharge(residuals, threshold, output / "discharge_diagnostics.pdf")
+        plot_runoff_sensitivity(runoff_tests, output / "runoff_sensitivity.pdf")
         plot_snow_sensitivity(snow_tests, output / "snow_sensitivity.pdf")
     return scores
 

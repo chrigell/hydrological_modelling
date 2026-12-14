@@ -25,8 +25,8 @@ TILE_SIDE_M = 10000
 BAND_COUNT = 5
 
 
-def tile_elevations(path, tile, catchment):
-    """Return elevations (m) for cell centres inside the catchment polygon.
+def tile_elevations(path, tile, catchment, *, with_xy=False):
+    """Return elevations (m), or full XYZ rows for mapping, inside the basin.
 
     Check the compressed XYZ file against its entry in the terrain manifest.
     Verifying coordinates also detects swapped tiles and unexpected grid order.
@@ -51,18 +51,35 @@ def tile_elevations(path, tile, catchment):
         raise ValueError(f"Expected regular 10 m cell centres in {path.name}")
 
     inside = contains_xy(catchment, xyz[:, 0], xyz[:, 1])
-    elevations = xyz[inside, 2]
+    selected = xyz[inside] if with_xy else xyz[inside, 2]
+    elevations = selected[:, 2] if with_xy else selected
     if not np.isfinite(elevations).all() or (elevations <= 0).any():
         raise ValueError(f"Missing terrain elevation inside Kleine Emme in {path.name}")
-    return elevations
+    return selected
 
 
-def derive_elevation_bands(terrain_directory, output_directory):
+def band_raster(cells, groups):
+    """Place the model's band numbers on the original LV95 grid, south row first."""
+    # Each centre is 5 m inside its 10 m cell. Use the outer cell edges for
+    # the image extent so that the raster aligns with the vector boundary.
+    east, north = (cells[:, :2] / CELL_SIZE_M).astype(np.int32).T
+    west, east_edge = east.min(), east.max() + 1
+    south, north_edge = north.min(), north.max() + 1
+    grid = np.zeros((north_edge - south, east_edge - west), dtype=np.uint8)
+    grid[north - south, east - west] = groups + 1  # zero is outside the basin
+    if np.count_nonzero(grid) != len(groups):
+        raise ValueError("More than one terrain cell maps to the same grid position.")
+    extent = (west * CELL_SIZE_M, east_edge * CELL_SIZE_M, south * CELL_SIZE_M, north_edge * CELL_SIZE_M)
+    return grid, extent
+
+
+def derive_elevation_bands(terrain_directory, output_directory, *, return_map=False):
     """Write five area weights and representative elevations for gauge 2487.
 
     The CSV gives elevation limits and means in metres, areas in km² and
     dimensionless area fractions. The JSON summary records the grid coverage
-    and the actual minimum and maximum elevations before rounding.
+    and the actual minimum and maximum elevations before rounding. When
+    requested, also return the classified grid, extent, polygon and summary.
     """
     sources = json.loads((terrain_directory / "terrain_sources.json").read_text(encoding="utf-8"))
     basin = json.loads((terrain_directory / "basin_2487_lv95.geojson").read_text(encoding="utf-8"))
@@ -72,10 +89,11 @@ def derive_elevation_bands(terrain_directory, output_directory):
         raise ValueError("Expected a valid Kleine Emme polygon for gauge 2487.")
     # Prepare the polygon once for the point-in-polygon test on every tile.
     prepare(catchment)
-    elevations = np.concatenate([
-        tile_elevations(terrain_directory / tile["packed_file"], tile, catchment)
+    cells = np.concatenate([
+        tile_elevations(terrain_directory / tile["packed_file"], tile, catchment, with_xy=return_map)
         for tile in sources["tiles"]
     ])
+    elevations = cells[:, 2].copy() if return_map else cells
     cell_area_km2 = CELL_SIZE_M ** 2 / 1e6
     vector_area = catchment.area / 1e6
     raster_area = len(elevations) * cell_area_km2
@@ -130,3 +148,7 @@ def derive_elevation_bands(terrain_directory, output_directory):
     }
     (output_directory / "terrain_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(f"      {BAND_COUNT} bands from {len(elevations):,} cells covering {raster_area:.3f} km2.", flush=True)
+    if return_map:
+        # Reuse the classification above, including cells on band boundaries.
+        grid, extent = band_raster(cells, groups)
+        return grid, extent, catchment, summary

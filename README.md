@@ -33,11 +33,13 @@ We ran the full model twice with the same calibrated parameters. The baseline us
 
 ## Results
 
-The [evaluation](model_evaluation.py) writes tables to `results/`. The [figures](model_plots.py) are saved as PDFs for print and PNGs for slides also in `results/`.
+The [evaluation](model_evaluation.py) saves tables in `results/`. The [plotting script](model_plots.py) saves five figures in the same folder, each as a PDF for print and a PNG for slides.
 
+- **Catchment map.** `elevation_bands_map.pdf` shows the five elevation bands, their area shares and gauge 2487. The map uses the same 10 m cells as `elevation_bands.csv`.
 - **Daily discharge.** `discharge_diagnostics.pdf` compares both simulations with gauge readings on the same days in 2010–2020. Residuals are simulated minus observed discharge in mm/day. `validation_residuals.csv` lists daily values and `residual_summary.csv` separates days below and at or above the observed 95th percentile.
 - **Snow and peak flows.** `validation_diagnostics.pdf` shows melt-out dates and two hydrographs. The peak analysis matches each selected peak within three days. `discharge_scores.csv` and `water_balance.csv` give performance and water balance by period.
-- **Sensitivity.** `parameter_sensitivity.csv` ranks the six runoff parameters. For `snow_sensitivity.csv`, we shift both rain–snow thresholds together by ±0.5 °C or vary the melt factor by ±0.25 mm per °C per day, keeping the runoff parameters fixed. The table includes calibration and validation. `snow_sensitivity.pdf` shows the calibration results. These tests do not change the fitted model.
+- **Runoff sensitivity.** `runoff_sensitivity.pdf` compares the six runoff parameters using the calibration rows of `parameter_sensitivity.csv`. Each bar shows the largest increase in loss (ΔL) relative to that model’s original run when varying one parameter across its tested range.
+- **Snow sensitivity.** For `snow_sensitivity.csv`, we shift both rain–snow thresholds together by ±0.5 °C or vary the melt factor by ±0.25 mm per °C per day, keeping the runoff parameters fixed. The table includes calibration and validation. `snow_sensitivity.pdf` shows the calibration results. These tests do not change the fitted model.
 
 ## Citation
 
