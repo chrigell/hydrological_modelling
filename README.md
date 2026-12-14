@@ -4,7 +4,7 @@
 
 **Authors:** Dominik Häfliger, Elia Michlig, Andreas Redzic and Christian Wenger
 
-We developed, calibrated and validated a conceptual rainfall–runoff model to simulate daily discharge at Werthenstein-Chappelboden (FOEN 2487). The model represents snow accumulation and melt, canopy interception, evapotranspiration, soil water storage, runoff generation and routing.
+We developed, calibrated and validated a [conceptual rainfall–runoff model](catchment_model.py) to simulate daily discharge at Werthenstein-Chappelboden (FOEN 2487). We compared discharge and the water balance for a lumped baseline and a version with five elevation bands.
 
 ## Data Availability
 
@@ -27,7 +27,9 @@ python -m pip install numpy==2.3.5 pandas==2.2.3 scipy==1.17.0 matplotlib==3.10.
 python run_model.py
 ```
 
-After a two-year warm-up, we [calibrated the lumped model](prepare_and_calibrate.py) against modelled snow water equivalent (SWE, October 1998 to September 2009) and then observed discharge (1983–2009, 9,406 daily observations from 1 April 1984). We kept both fits fixed when comparing one snow store with five elevation bands.
+After a two-year warm-up, we [calibrated the lumped model](prepare_and_calibrate.py) in two steps. We fitted the snow parameters to modelled snow water equivalent (SWE, October 1998 to September 2009) and the six runoff parameters to observed discharge (1983–2009, 9,406 observations from 1 April 1984 onwards).
+
+We ran the full model twice with the same calibrated parameters. The baseline uses the catchment-average temperature and a single snow store. The five-band version calculates the rain–snow split, snow accumulation and melt separately at each elevation. It then computes separate area-weighted averages for rainfall and melt. In each run, the model recalculates interception, evapotranspiration, soil water storage, runoff generation and routing for the whole catchment.
 
 ## Results
 
