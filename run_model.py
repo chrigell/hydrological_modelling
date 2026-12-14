@@ -20,21 +20,21 @@ from catchment_model import (
     load_data,
     load_fit,
     simulate,
-    simulate_band_snow,
-    snow_model,
+    simulate_snow,
 )
 from derive_elevation_bands import derive_elevation_bands
 from model_evaluation import (
     annual_melt_out,
+    discharge_residuals,
     discharge_scores,
     event_examples,
     event_summary,
     observed_peak_sample,
     period_water_balance,
-    plot_validation,
     sensitivity_by_period,
+    snow_sensitivity,
 )
-from prepare_and_calibrate import fit_runoff, fit_snow, prepare_forcing
+from prepare_and_calibrate import SNOW_CALIBRATION, fit_runoff, fit_snow, prepare_forcing
 
 
 ROOT = Path(__file__).resolve().parent
@@ -66,9 +66,7 @@ def run_model(source, output, *, plots=True):
     print("[5/8] Simulating the lumped baseline and the five-band model.", flush=True)
     # Hold both fitted parameter sets fixed. Only the spatial representation
     # of snow changes, so we can isolate its effect on catchment discharge.
-    baseline = snow_model(data.P.to_numpy(), data["T"].to_numpy(), snow_parameters)
-    banded, band_detail, checks = simulate_band_snow(data, bands, snow_parameters=snow_parameters)
-    snow = {"baseline": baseline, "banded": banded}
+    snow, band_detail, checks = simulate_snow(data, bands, snow_parameters)
     runs = {name: simulate(data, series, fitted) for name, series in snow.items()}
 
     print("[6/8] Checking discharge, water balance, snow melt-out and peak flows.", flush=True)
@@ -97,9 +95,10 @@ def run_model(source, output, *, plots=True):
     validation = daily.loc[slice(*PERIODS["Validation"])]
     peaks, threshold = observed_peak_sample(validation)
     examples = event_examples(validation, peaks)
+    residuals, error_summary = discharge_residuals(validation, threshold)
     checks["observed_peak_threshold_mm_per_day"] = float(threshold)
 
-    print("[7/8] Varying one runoff parameter at a time in each model.", flush=True)
+    print("[7/8] Testing runoff and snow sensitivity in both models.", flush=True)
     rankings = []
     sensitivity_examples = []
     for name, run in runs.items():
@@ -107,9 +106,14 @@ def run_model(source, output, *, plots=True):
         rankings.append(ranking)
         sensitivity_examples.extend(cases)
 
+    snow_tests = snow_sensitivity(data, bands, snow_parameters, fitted, runs, SNOW_CALIBRATION)
+
     print("[8/8] Saving the input tables, fitted parameters and model results.", flush=True)
     (output / "run_checks.json").write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8")
     daily.to_csv(output / "daily_runs.csv")
+    residuals.to_csv(output / "validation_residuals.csv", index_label="date")
+    error_summary.to_csv(output / "residual_summary.csv", index=False)
+    snow_tests.to_csv(output / "snow_sensitivity.csv", index=False)
     band_detail.to_csv(output / "snow_by_band.csv")
     scores = pd.DataFrame(scores)
     scores.to_csv(output / "discharge_scores.csv", index=False)
@@ -124,7 +128,12 @@ def run_model(source, output, *, plots=True):
     ):
         table.to_csv(output / filename, index=False, date_format="%Y-%m-%d")
     if plots:
+        # Keep the numerical workflow usable without importing Matplotlib.
+        from model_plots import plot_discharge, plot_snow_sensitivity, plot_validation
+
         plot_validation(daily, melt, examples, output / "validation_diagnostics.pdf")
+        plot_discharge(residuals, threshold, output / "discharge_diagnostics.pdf")
+        plot_snow_sensitivity(snow_tests, output / "snow_sensitivity.pdf")
     return scores
 
 

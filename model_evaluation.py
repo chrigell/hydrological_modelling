@@ -19,6 +19,7 @@ from catchment_model import (
     performance,
     sensitivity,
     simulate,
+    simulate_snow,
     water_balance_summary,
 )
 
@@ -66,6 +67,38 @@ def discharge_scores(model, simulation):
             rows.append({"model": model, "period": "Validation April–June", "start": start, "end": end,
                          **score_period(spring)})
     return rows
+
+
+def discharge_residuals(validation, threshold):
+    """Compare both models with the gauge on the same dates, in mm/day.
+
+    A positive residual means overprediction. Use the observed validation
+    percentile from event selection, but keep *every* paired day. Consecutive
+    high-flow days therefore count separately here, unlike independent peaks.
+    """
+    columns = ["Q_obs", *(f"{name}_Q" for name in MODELS)]
+    pairs = validation.loc[np.isfinite(validation.Q_obs), columns].copy()
+    if pairs.empty or not np.isfinite(pairs.to_numpy()).all() or not np.isfinite(threshold):
+        raise ValueError("Discharge diagnostics need finite paired flows and a threshold.")
+
+    pairs["high_flow_day"] = pairs.Q_obs >= threshold
+    rows = []
+    for model in MODELS:
+        error = pairs[f"{model}_Q"] - pairs.Q_obs
+        pairs[f"{model}_residual"] = error
+        for sample, residual in (
+            ("all", error),
+            ("below_p95", error.loc[~pairs.high_flow_day]),
+            ("at_or_above_p95", error.loc[pairs.high_flow_day]),
+        ):
+            rows.append({
+                "model": model, "sample": sample, "days": len(residual),
+                "observed_p95_mm_per_day": threshold,
+                "mean_residual_mm_per_day": residual.mean(),
+                "MAE_mm_per_day": residual.abs().mean(),
+                "RMSE_mm_per_day": np.sqrt((residual ** 2).mean()),
+            })
+    return pairs, pd.DataFrame(rows)
 
 
 def period_water_balance(model, simulation):
@@ -120,6 +153,59 @@ def sensitivity_by_period(model, data, snow, fitted, reference):
             "model": model, "period": "Calibration", "parameter": parameter, "value": value, **scores,
         })
     return pd.concat(tables, ignore_index=True), examples
+
+
+def snow_cases(settings):
+    """Perturb one fitted snow control at a time around the shared settings.
+
+    The two phase thresholds move together because their separation was
+    fixed at 2 °C in calibration. The melt threshold stays at 0 °C. The four
+    neighbours are local tests, not a new search for the best parameters.
+    """
+    yield "reference", settings
+    for shift in (-0.5, 0.5):
+        yield "transition", replace(
+            settings,
+            all_snow_c=settings.all_snow_c + shift,
+            all_rain_c=settings.all_rain_c + shift,
+        )
+    for change in (-0.25, 0.25):
+        yield "melt_factor", replace(settings, melt_factor=settings.melt_factor + change)
+
+
+def snow_sensitivity(data, bands, settings, fitted, reference_runs, snow_calibration):
+    """Trace changes in catchment SWE and discharge with no recalibration.
+
+    Simulate continuously from 1981 for each perturbation. Score SWE against
+    the model-based CAMELS-CH reference and Q against gauge observations.
+    Their calibration windows differ. The validation window is the same.
+    """
+    rows = []
+    for case, trial in snow_cases(settings):
+        if case == "reference":
+            runs = reference_runs
+        else:
+            # Always recompute both rainfall and melt, then route the changed
+            # liquid input through exactly the same fitted runoff model.
+            snow, _, _ = simulate_snow(data, bands, trial)
+            runs = {name: simulate(data, fluxes, fitted) for name, fluxes in snow.items()}
+        for model, run in runs.items():
+            for period, q_dates in PERIODS.items():
+                swe_dates = snow_calibration if period == "Calibration" else q_dates
+                part = run.loc[slice(*swe_dates)]
+                errors = part.SWE - part.SWE_reference
+                if errors.empty or not np.isfinite(errors.to_numpy()).all():
+                    raise ValueError(f"Incomplete SWE for {period} in {model}.")
+                rows.append({
+                    "model": model, "period": period, "varied": case,
+                    "all_snow_c": trial.all_snow_c, "all_rain_c": trial.all_rain_c,
+                    "melt_factor": trial.melt_factor,
+                    "SWE_start": swe_dates[0], "SWE_end": swe_dates[1],
+                    "SWE_days": len(errors), "SWE_RMSE_mm": np.sqrt((errors ** 2).mean()),
+                    "Q_start": q_dates[0], "Q_end": q_dates[1],
+                    **score_period(run.loc[slice(*q_dates)]),
+                })
+    return pd.DataFrame(rows)
 
 
 def snow_column(series):
@@ -258,68 +344,3 @@ def event_examples(validation, events):
         {"example": "Largest observed peak", **largest.to_dict()},
         {"example": "Exercise 4 event", **peak_record(june, june.Q_obs.idxmax())},
     ])
-
-
-def plot_validation(daily, melt, examples, path):
-    """Save the melt-out comparison and two discharge hydrographs as a single PDF."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.dates as mdates
-    import matplotlib.pyplot as plt
-    from matplotlib.ticker import MaxNLocator
-
-    with plt.rc_context({"font.family": "DejaVu Sans", "font.size": 8.0, "pdf.fonttype": 42,
-                         "axes.labelcolor": "#202d35", "axes.edgecolor": "#a5b6bd",
-                         "axes.spines.top": False, "axes.spines.right": False}):
-        styles = {
-            "Q_obs": ("Observed discharge", "#202d35", "-", "D"),
-            "baseline_Q": ("Exercise 4 baseline", "#96602d", "--", "s"),
-            "banded_Q": ("Five bands", "#116c72", "-", "o"),
-        }
-        figure = plt.figure(figsize=(7.07, 3.25), facecolor="white")
-        grid = figure.add_gridspec(2, 2, left=0.105, right=0.975, top=0.80, bottom=0.092,
-                                  height_ratios=(0.74, 1), hspace=0.64, wspace=0.19)
-        snow_axis = figure.add_subplot(grid[0, :])
-        first_event = figure.add_subplot(grid[1, 0])
-        second_event = figure.add_subplot(grid[1, 1], sharey=first_event)
-        for axis in (snow_axis, first_event, second_event):
-            axis.grid(axis="y", color="#e0e8eb", linewidth=0.65)
-            axis.set_axisbelow(True)
-            axis.tick_params(axis="both", length=2.8, width=0.65, labelsize=8.0)
-
-        # Panel (a) uses days relative to the SWE reference. Observed discharge
-        # appears only in the two event panels, which share a vertical scale.
-        snow_axis.axhline(0, linewidth=0.75, color="#7e939d", zorder=1)
-        one_mm = melt.loc[melt.threshold_mm.eq(1)]
-        for model in MODELS:
-            _, color, line, marker = styles[f"{model}_Q"]
-            snow_axis.plot(one_mm.season_end_year, one_mm[f"{model}_days_from_reference"],
-                           color=color, linestyle=line, marker=marker, linewidth=1.35, markersize=3.2)
-        snow_axis.set_title("(a) Snow melt-out", loc="left", fontweight="bold", fontsize=9.1)
-        snow_axis.set_ylabel("Days from\nSWE reference")
-        snow_axis.set_xticks(list(YEARS)[::2])
-        snow_axis.set_yticks([-80, -40, 0, 40])
-
-        peak_limit = 1.09 * examples[["observed_peak_mm_per_day", "baseline_peak_mm_per_day",
-                                    "banded_peak_mm_per_day"]].max().max()
-        for letter, axis, example in zip(
-            ("b", "c"), (first_event, second_event), examples.itertuples(index=False), strict=True
-        ):
-            window = daily.loc[example.window_start:example.window_end]
-            axis.axvline(example.observed_peak_date, color="#84979f", linestyle=":", linewidth=0.85)
-            for name, (label, color, line, marker) in styles.items():
-                axis.plot(window.index, window[name], label=label, color=color,
-                          linestyle=line, marker=marker, markersize=2.55, linewidth=1.4)
-            date = example.observed_peak_date
-            axis.set_title(f"({letter}) {date.day} {date:%B %Y} peak", loc="left", fontweight="bold", fontsize=9.1)
-            axis.set_ylim(0, peak_limit)
-            axis.yaxis.set_major_locator(MaxNLocator(5, steps=[1, 2, 2.5, 5, 10]))
-            axis.set_xticks(window.index[::max(1, (len(window) - 1) // 4)])
-            axis.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
-        first_event.set_ylabel("Discharge\n(mm/day)")
-        second_event.tick_params(labelleft=False)
-        handles, labels = first_event.get_legend_handles_labels()
-        figure.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.53, 0.995), ncol=3,
-                      frameon=False, handlelength=2.4, columnspacing=1.8, fontsize=8.1)
-        figure.savefig(path)
-        plt.close(figure)

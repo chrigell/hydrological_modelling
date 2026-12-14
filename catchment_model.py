@@ -350,3 +350,14 @@ def simulate_band_snow(data, bands, lapse_rate=LAPSE_RATE_C_PER_KM, *, snow_para
         "max_precipitation_partition_error_mm": phase_error,
         "temperature_offsets_c": dict(zip(bands["band"], offsets)),
     }
+
+
+def simulate_snow(data, bands, settings):
+    """Apply shared snow settings to one store and to five elevation bands.
+
+    Use this same pair of simulations for the main comparison and sensitivity
+    tests. Both return the catchment depths needed by the runoff routine.
+    """
+    baseline = snow_model(data.P.to_numpy(), data["T"].to_numpy(), settings)
+    banded, detail, checks = simulate_band_snow(data, bands, snow_parameters=settings)
+    return {"baseline": baseline, "banded": banded}, detail, checks
