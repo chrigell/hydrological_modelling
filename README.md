@@ -33,7 +33,7 @@ We ran the full model twice with the same calibrated parameters. The baseline us
 
 ## Results
 
-The [evaluation](model_evaluation.py) writes tables to `results/`. The [figures](model_plots.py) are saved as PDFs for print and PNGs for slides.
+The [evaluation](model_evaluation.py) writes tables to `results/`. The [figures](model_plots.py) are saved as PDFs for print and PNGs for slides also in `results/`.
 
 - **Daily discharge.** `discharge_diagnostics.pdf` compares both simulations with gauge readings on the same days in 2010–2020. Residuals are simulated minus observed discharge in mm/day. `validation_residuals.csv` lists daily values and `residual_summary.csv` separates days below and at or above the observed 95th percentile.
 - **Snow and peak flows.** `validation_diagnostics.pdf` shows melt-out dates and two hydrographs. The peak analysis matches each selected peak within three days. `discharge_scores.csv` and `water_balance.csv` give performance and water balance by period.
