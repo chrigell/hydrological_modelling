@@ -41,6 +41,12 @@ The [evaluation](model_evaluation.py) saves tables in `results/`. The [plotting 
 - **Runoff sensitivity.** `runoff_sensitivity.pdf` compares the six runoff parameters using the calibration rows of `parameter_sensitivity.csv`. Each bar shows the largest increase in loss (ΔL) relative to that model’s original run when varying one parameter across its tested range.
 - **Snow sensitivity.** For `snow_sensitivity.csv`, we shift both rain–snow thresholds together by ±0.5 °C or vary the melt factor by ±0.25 mm per °C per day, keeping the runoff parameters fixed. The table includes calibration and validation. `snow_sensitivity.pdf` shows the calibration results. These tests do not change the fitted model.
 
+## Interactive Model Explorer
+
+[A day in the Kleine Emme](supplement/Kleine_Emme_Explore_a_Day.html) lets you compare snowmelt, discharge and the water balance in both simulations on any of the 4,018 validation days (2010–2020).
+
+Use the download button on the linked page and open the HTML file in your browser. This optional explorer uses saved results and works offline without Python.
+
 ## Citation
 
 Häfliger, D., Michlig, E., Redzic, A. and Wenger, C. (2026) *Kleine Emme rainfall–runoff model* [Python code]. Applied Hydrology and Modelling, University of Bern. [GitHub repository](https://github.com/chrigell/hydrological_modelling).
@@ -49,6 +55,6 @@ Häfliger, D., Michlig, E., Redzic, A. and Wenger, C. (2026) *Kleine Emme rainfa
 
 We developed this model for a university course and share the code so others can reproduce the analysis. The code is provided without warranty. The input data retain their original terms of use.
 
-**AI use disclosure:** We used ChatGPT to help write, debug and document the Python code and check the simulation results.
+**AI use disclosure:** We used ChatGPT to help write, debug and document the Python code, check the simulation results and build the interactive explorer.
 
 <a href="https://github.com/chrigell/hydrological_modelling">Code</a> © 2026 by Dominik Häfliger, Elia Michlig, Andreas Redzic and Christian Wenger is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;">
