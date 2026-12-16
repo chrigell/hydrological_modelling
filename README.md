@@ -47,7 +47,7 @@ The [evaluation](model_evaluation.py) saves tables in `results/`. The [plotting 
 
 Choose any of the 4,018 validation days (2010–2020) to compare snowmelt, discharge and the water balance in both models. The explorer uses saved results and runs without Python.
 
-To use it offline, extract the ZIP and open `Kleine_Emme_Explore_a_Day.html` in your browser. The same file is in [supplement/](supplement/).
+To use it offline, extract the ZIP and open `Kleine_Emme_Explore_a_Day.html` in your browser.
 
 ## Citation
 
