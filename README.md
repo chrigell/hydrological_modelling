@@ -43,9 +43,11 @@ The [evaluation](model_evaluation.py) saves tables in `results/`. The [plotting 
 
 ## Interactive Model Explorer
 
-[A day in the Kleine Emme](supplement/Kleine_Emme_Explore_a_Day.html) lets you compare snowmelt, discharge and the water balance in both simulations on any of the 4,018 validation days (2010–2020).
+[**Open the interactive explorer**](https://chrigell.github.io/hydrological_modelling/) · [Download for offline use (ZIP)](https://chrigell.github.io/hydrological_modelling/Kleine_Emme_Explore_a_Day.zip)
 
-Use the download button on the linked page and open the HTML file in your browser. This optional explorer uses saved results and works offline without Python.
+Choose any of the 4,018 validation days (2010–2020) to compare snowmelt, discharge and the water balance in both models. The explorer uses saved results and runs without Python.
+
+To use it offline, extract the ZIP and open `Kleine_Emme_Explore_a_Day.html` in your browser. The same file is in [supplement/](supplement/).
 
 ## Citation
 
